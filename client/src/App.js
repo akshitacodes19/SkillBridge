@@ -63,7 +63,7 @@ function App() {
   return (
     <div className="min-h-screen flex flex-col bg-transparent">
       {!hideNavbar && <Navbar />}
-      <main className="container mx-auto px-4 py-8 flex-1">
+      <main className={location.pathname === '/' ? 'home-main flex-1' : 'container mx-auto px-4 py-8 flex-1'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />

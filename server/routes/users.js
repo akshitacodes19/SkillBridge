@@ -8,6 +8,7 @@ const Swap = require('../models/Swap');
 const auth = require('../middleware/auth');
 const { requireAdmin } = require('../middleware/auth');
 const { shouldAllowReviewExport } = require('../export-reviews-auth');
+const { formatReviewDate } = require('../utils/reviewDate');
 
 const router = express.Router();
 
@@ -1131,12 +1132,12 @@ router.get('/:id/reviews/export', auth, async (req, res) => {
       review.reviewer ? review.reviewer.email : '',
       review.rating,
       review.comment || '',
-      new Date(review.date).toISOString(),
+      formatReviewDate(review.date),
       review.helpfulCount || 0,
       review.notHelpfulCount || 0,
       review.verified ? 'Yes' : 'No',
       review.response ? review.response.text : '',
-      review.response ? new Date(review.response.date).toISOString() : ''
+      review.response ? formatReviewDate(review.response.date) : ''
     ]);
 
     const csvContent = [csvHeaders, ...csvRows]
