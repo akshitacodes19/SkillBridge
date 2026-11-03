@@ -7,6 +7,7 @@ const User = require('../models/User');
 const Swap = require('../models/Swap');
 const auth = require('../middleware/auth');
 const { requireAdmin } = require('../middleware/auth');
+const { shouldAllowReviewExport } = require('../export-reviews-auth');
 
 const router = express.Router();
 
@@ -1097,7 +1098,7 @@ router.get('/:id/reviews/export', auth, async (req, res) => {
     const id = req.params.id;
 
     // Only allow users to export their own reviews or admins
-    if (id !== req.user._id.toString() && !req.user.isAdmin) {
+    if (!shouldAllowReviewExport(req.user, id)) {
       return res.status(403).json({ message: 'Not authorized to export these reviews' });
     }
 
@@ -1110,7 +1111,7 @@ router.get('/:id/reviews/export', auth, async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Create CSV content
+    // Create CSV content (headers only when the user has no reviews)
     const csvHeaders = [
       'Reviewer Name',
       'Reviewer Email',
@@ -1124,7 +1125,8 @@ router.get('/:id/reviews/export', auth, async (req, res) => {
       'Response Date'
     ];
 
-    const csvRows = user.ratings.map(review => [
+    const ratings = user.ratings || [];
+    const csvRows = ratings.map(review => [
       review.reviewer ? review.reviewer.name : 'Unknown',
       review.reviewer ? review.reviewer.email : '',
       review.rating,

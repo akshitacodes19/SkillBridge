@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../config/api';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { isValidReviewCsv, messageFromExportBody } from '../utils/reviewExport';
 import { User as UserIcon, MapPin, Users, Layers, MessageCircle, Flag, BarChart2, Ban, UserCheck } from 'lucide-react';
 
 const summaryColors = [
@@ -33,6 +34,10 @@ const AdminPanel = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [exportingUserId, setExportingUserId] = useState(null);
+  const [lastExportUser, setLastExportUser] = useState(null);
+  const [listRefreshKey, setListRefreshKey] = useState(0);
   const navigate = useNavigate();
 
   // Fetch all users for skill moderation
@@ -64,7 +69,7 @@ const AdminPanel = () => {
           setLoading(false);
         });
     }
-  }, [activeTab]);
+  }, [activeTab, listRefreshKey]);
   // Fetch dashboard statistics
   useEffect(() => {
     const fetchStats = async () => {
@@ -189,6 +194,84 @@ const AdminPanel = () => {
       console.error('Unban user error:', error);
       setError(error.response?.data?.message || 'Failed to unban user');
       setTimeout(() => setError(''), 3000);
+    }
+  };
+
+  const readErrorMessage = async (err) => {
+    const data = err.response?.data;
+    if (data instanceof Blob) {
+      try {
+        const text = await data.text();
+        return messageFromExportBody(text) || 'Failed to download report.';
+      } catch {
+        return 'Failed to download report.';
+      }
+    }
+    if (data && typeof data === 'object' && data.message) {
+      return data.message;
+    }
+    return err.message || 'Failed to download report.';
+  };
+
+  const handleDownloadReport = async (user) => {
+    setExportError('');
+    setSuccess('');
+    setExportingUserId(user._id);
+    setLastExportUser(user);
+
+    try {
+      const response = await api.get(`/users/${user._id}/reviews/export`, {
+        responseType: 'blob'
+      });
+
+      const blob = response.data;
+      if (!(blob instanceof Blob)) {
+        setExportError('The report response was not a valid file. Nothing was downloaded.');
+        return;
+      }
+
+      const contentType = response.headers['content-type'] || blob.type || '';
+      const text = await blob.text();
+      const parsedMessage = messageFromExportBody(text);
+
+      if (parsedMessage || !isValidReviewCsv(contentType, text)) {
+        setExportError(
+          parsedMessage ||
+          'The server did not return a valid CSV report. Nothing was downloaded.'
+        );
+        return;
+      }
+
+      const csvBlob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      const url = window.URL.createObjectURL(csvBlob);
+      const link = document.createElement('a');
+      const safeName = (user.name || 'user').replace(/[^\w\s-]/g, '').trim() || 'user';
+
+      link.href = url;
+      link.download = `${safeName}-review-report.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      const rowCount = text.split(/\r?\n/).filter(line => line.trim()).length - 1;
+      setSuccess(
+        rowCount <= 0
+          ? `Downloaded an empty review report for ${user.name} (headers only).`
+          : `Downloaded the review report for ${user.name}.`
+      );
+      setTimeout(() => setSuccess(''), 4000);
+    } catch (err) {
+      const message = await readErrorMessage(err);
+      setExportError(message);
+    } finally {
+      setExportingUserId(null);
+    }
+  };
+
+  const retryLastExport = () => {
+    if (lastExportUser) {
+      handleDownloadReport(lastExportUser);
     }
   };
 
@@ -667,6 +750,42 @@ const AdminPanel = () => {
                 Download reports for individual users.
               </p>
 
+              {error && (
+                <div className="text-red-600 mb-4 font-semibold bg-red-50 border border-red-200 rounded-lg px-4 py-2 shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    onClick={() => setListRefreshKey((key) => key + 1)}
+                    disabled={loading}
+                    className="px-4 py-2 bg-[#7B466A] text-white rounded-lg hover:bg-[#5D3C64] transition disabled:opacity-50"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {exportError && (
+                <div className="text-red-600 mb-4 font-semibold bg-red-50 border border-red-200 rounded-lg px-4 py-2 shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <span>{exportError}</span>
+                  {lastExportUser && (
+                    <button
+                      type="button"
+                      onClick={retryLastExport}
+                      disabled={Boolean(exportingUserId)}
+                      className="px-4 py-2 bg-[#7B466A] text-white rounded-lg hover:bg-[#5D3C64] transition disabled:opacity-50"
+                    >
+                      Retry download
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {success && (
+                <div className="text-green-600 mb-4 font-semibold bg-green-50 border border-green-200 rounded-lg px-4 py-2 shadow">
+                  {success}
+                </div>
+              )}
+
               <div className="bg-white rounded-lg shadow-sm border border-[#E8DDEB] p-5">
                 <h3 className="text-lg font-semibold text-[#5D3C64] mb-2">
                   Individual User Report
@@ -676,64 +795,44 @@ const AdminPanel = () => {
                   Select a user to download their review and feedback report as a CSV file.
                 </p>
 
-                <div className="space-y-3">
-                  {users.map((user) => (
-                    <div
-                      key={user._id}
-                      className="flex items-center justify-between p-3 border border-gray-200 rounded-lg"
-                    >
-                      <div>
-                        <p className="font-medium text-[#5D3C64]">
-                          {user.name}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {user.email}
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={async () => {
-                          try {
-                            const adminToken = localStorage.getItem('adminToken');
-
-                            const response = await api.get(
-                              `/users/${user._id}/reviews/export`,
-                              {
-                                responseType: 'blob',
-                                headers: {
-                                  Authorization: `Bearer ${adminToken}`
-                                }
-                              }
-                            );
-
-                            const blob = new Blob([response.data], {
-                              type: 'text/csv'
-                            });
-
-                            const url = window.URL.createObjectURL(blob);
-                            const link = document.createElement('a');
-
-                            link.href = url;
-                            link.download = `${user.name}-review-report.csv`;
-
-                            document.body.appendChild(link);
-                            link.click();
-                            link.remove();
-
-                            window.URL.revokeObjectURL(url);
-                          } catch (err) {
-                            console.error('Failed to download user report:', err);
-                            console.error('Status:', err.response?.status);
-                            console.error('Response:', err.response?.data);
-                          }
-                        }}
-                        className="px-4 py-2 bg-[#7B466A] text-white rounded-lg hover:bg-[#5D3C64] transition"
+                {loading ? (
+                  <LoadingSpinner />
+                ) : error && users.filter(user => user._id !== 'admin').length === 0 ? (
+                  <div className="text-gray-400">
+                    User reports could not be loaded. Use Retry to try again.
+                  </div>
+                ) : users.filter(user => user._id !== 'admin').length === 0 ? (
+                  <div className="text-gray-400">
+                    No users found. There are no reports to download yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {users.filter(user => user._id !== 'admin').map((user) => (
+                      <div
+                        key={user._id}
+                        className="flex items-center justify-between p-3 border border-gray-200 rounded-lg"
                       >
-                        Download Report
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <div>
+                          <p className="font-medium text-[#5D3C64]">
+                            {user.name}
+                          </p>
+                          <p className="text-sm text-gray-500">
+                            {user.email}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadReport(user)}
+                          disabled={Boolean(exportingUserId)}
+                          className="px-4 py-2 bg-[#7B466A] text-white rounded-lg hover:bg-[#5D3C64] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {exportingUserId === user._id ? 'Downloading...' : 'Download Report'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

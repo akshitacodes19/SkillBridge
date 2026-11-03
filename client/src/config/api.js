@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { selectAuthToken, shouldUseAdminToken } from './authToken';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -11,27 +12,14 @@ const api = axios.create({
 
 // Attach token for all requests
 api.interceptors.request.use((config) => {
-  // Attach user token
-  const token = localStorage.getItem('token');
+  const userToken = localStorage.getItem('token');
+  const adminToken = localStorage.getItem('adminToken');
+  const token = selectAuthToken(config.url, userToken, adminToken);
+
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`;
   }
-  // Attach adminToken for admin endpoints
-  if (
-  config.url.includes('/users/all') ||
-  config.url.includes('/users/stats') ||
-  config.url.includes('/users/admin/') ||
-  config.url.includes('/users/') && (
-    config.url.includes('/ban') ||
-    config.url.includes('/unban')
-  ) ||
-  config.url.includes('/admin')
-) {
-    const adminToken = localStorage.getItem('adminToken');
-    if (adminToken) {
-      config.headers['Authorization'] = `Bearer ${adminToken}`;
-    }
-  }
+
   return config;
 });
 
@@ -40,11 +28,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('adminToken');
+      const adminRequest = shouldUseAdminToken(error.config?.url);
+      if (adminRequest) {
+        localStorage.removeItem('adminToken');
+      } else {
+        localStorage.removeItem('token');
+      }
       if (window.location.pathname.startsWith('/admin')) {
         window.location.href = '/admin/login';
-      } else {
+      } else if (!adminRequest) {
         window.location.href = '/login';
       }
     }
@@ -53,3 +45,4 @@ api.interceptors.response.use(
 );
 
 export default api;
+export { selectAuthToken, shouldUseAdminToken };
