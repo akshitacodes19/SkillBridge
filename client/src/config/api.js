@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { selectAuthToken, shouldUseAdminToken } from './authToken';
+import { selectAuthToken } from './authToken';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -13,8 +13,7 @@ const api = axios.create({
 // Attach token for all requests
 api.interceptors.request.use((config) => {
   const userToken = localStorage.getItem('token');
-  const adminToken = localStorage.getItem('adminToken');
-  const token = selectAuthToken(config.url, userToken, adminToken);
+  const token = selectAuthToken(userToken);
 
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`;
@@ -28,15 +27,9 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const adminRequest = shouldUseAdminToken(error.config?.url);
-      if (adminRequest) {
-        localStorage.removeItem('adminToken');
-      } else {
-        localStorage.removeItem('token');
-      }
-      if (window.location.pathname.startsWith('/admin')) {
-        window.location.href = '/admin/login';
-      } else if (!adminRequest) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('adminToken');
+      if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }
@@ -45,4 +38,4 @@ api.interceptors.response.use(
 );
 
 export default api;
-export { selectAuthToken, shouldUseAdminToken };
+export { selectAuthToken };

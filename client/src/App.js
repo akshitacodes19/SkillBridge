@@ -12,7 +12,6 @@ import Swaps from './pages/Swaps';
 import SwapDetail from './pages/SwapDetail';
 import AdminPanel from './pages/AdminPanel';
 import LoadingSpinner from './components/LoadingSpinner';
-import AdminLogin from './pages/AdminLogin';
 import Footer from './components/Footer';
 import SmartMatches from './pages/smartmatches';
 import CycleMatches from './pages/CycleMatches';
@@ -29,11 +28,10 @@ const PrivateRoute = ({ children }) => {
 };
 
 const AdminRoute = ({ children }) => {
-  const adminToken = localStorage.getItem('adminToken');
-  if (!adminToken) {
-    return <Navigate to="/admin/login" />;
-  }
-  return children;
+  const { user } = useAuth();
+  return user?.isAdmin
+    ? children
+    : <Navigate to={user ? '/profile' : '/login'} />;
 };
 
 function App() {
@@ -56,7 +54,7 @@ function App() {
     return <LoadingSpinner />;
   }
 
-  // Hide Navbar and Footer on admin and admin login routes
+  // Hide Navbar and Footer on admin routes
   const hideNavbar = location.pathname.startsWith('/admin');
   const hideFooter = location.pathname.startsWith('/admin');
 
@@ -118,7 +116,6 @@ function App() {
               </PrivateRoute>
             }
           />
-          <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin"
             element={

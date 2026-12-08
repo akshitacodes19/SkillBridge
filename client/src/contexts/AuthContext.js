@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }) => {
       setToken(newToken);
       setUser(userData);
       toast.success('Login successful!');
-      return { success: true };
+      return { success: true, user: userData };
     } catch (error) {
       const message = error.response?.data?.message || 'Login failed';
       toast.error(message);
@@ -86,6 +86,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     setToken(null);
+    localStorage.removeItem('adminToken');
     toast.success('Logged out successfully');
   };
 

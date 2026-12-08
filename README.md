@@ -180,7 +180,6 @@ SkillBridge/
 │   ├── src/
 │   │   ├── components/
 │   │   ├── pages/
-│   │   │   ├── AdminLogin.js
 │   │   │   ├── AdminPanel.js
 │   │   │   ├── Chat.js
 │   │   │   ├── CycleMatches.js
@@ -275,13 +274,9 @@ http://localhost:3000
 
 ## 🔐 Admin Access
 
-The application contains a separate admin login and protected admin dashboard.
+The common login page routes authorized admins to the protected admin dashboard.
 
-Admin routes include:
-
-/admin/login
-
-/admin
+Admin dashboard route: `/admin`
 
 Administrative operations are protected using authentication and admin authorization middleware.
 

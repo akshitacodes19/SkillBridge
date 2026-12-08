@@ -4,6 +4,7 @@ import api from '../config/api';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { isValidReviewCsv, messageFromExportBody } from '../utils/reviewExport';
 import { User as UserIcon, MapPin, Users, Layers, MessageCircle, Flag, BarChart2, Ban, UserCheck } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 const summaryColors = [
   'bg-[#7B466A]',
@@ -39,6 +40,7 @@ const AdminPanel = () => {
   const [lastExportUser, setLastExportUser] = useState(null);
   const [listRefreshKey, setListRefreshKey] = useState(0);
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   // Fetch all users for skill moderation
   useEffect(() => {
@@ -104,13 +106,6 @@ const AdminPanel = () => {
       fetchPlatformMessages();
     }
   }, [activeTab]);
-
-  useEffect(() => {
-    const adminToken = localStorage.getItem('adminToken');
-    if (!adminToken) {
-      navigate('/admin/login');
-    }
-  }, [navigate]);
 
   // Remove a skill (offered or wanted)
   const handleRejectSkill = async (userId, skillId, type) => {
@@ -363,8 +358,8 @@ const AdminPanel = () => {
           <button
             className="bg-[#7B466A] text-white px-6 py-3 rounded-lg font-bold shadow hover:bg-[#5D3C64] border border-[#5D3C64] transition-colors"
             onClick={() => {
-              localStorage.removeItem('adminToken');
-              navigate('/admin/login');
+              logout();
+              navigate('/login');
             }}
           >
             Logout

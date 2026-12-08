@@ -20,7 +20,7 @@ const Login = () => {
     setIsLoading(true);
     const result = await login(data.email, data.password);
     if (result.success) {
-      navigate('/profile');
+      navigate(result.user.isAdmin ? '/admin' : '/profile');
     }
     setIsLoading(false);
   };
