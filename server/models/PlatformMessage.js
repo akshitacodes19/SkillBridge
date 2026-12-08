@@ -14,6 +14,15 @@ const platformMessageSchema = new mongoose.Schema(
       required: true,
       trim: true,
       maxlength: 1000
+    },
+
+    readBy: {
+      type: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      }],
+      default: [],
+      select: false
     }
   },
   {

@@ -5,8 +5,10 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const http = require('http');
 const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
+const User = require('./models/User');
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const swapRoutes = require('./routes/swaps');
@@ -26,6 +28,33 @@ const io = new Server(server, {
     methods: ['GET', 'POST']
   }
 });
+
+const notificationNamespace = io.of('/notifications');
+notificationNamespace.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth && socket.handshake.auth.token;
+    if (!token || !process.env.JWT_SECRET) {
+      return next(new Error('Unauthorized'));
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.userId === 'admin' && decoded.isAdmin) {
+      return next(new Error('Unauthorized'));
+    }
+
+    const user = await User.findById(decoded.userId).select('_id isBanned');
+    if (!user || user.isBanned) {
+      return next(new Error('Unauthorized'));
+    }
+
+    socket.data.userId = user._id.toString();
+    next();
+  } catch (error) {
+    next(new Error('Unauthorized'));
+  }
+});
+
+app.set('notificationNamespace', notificationNamespace);
 
 // Fix: Trust proxy for rate limiting (prevents X-Forwarded-For warning)
 app.set('trust proxy', 1);

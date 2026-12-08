@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Menu, Sparkles, X } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
   const { isAuthenticated, user } = useAuth();
@@ -46,20 +47,23 @@ const Navbar = () => {
           </Link>
           <div className="home-nav-links">{links}</div>
           <div className="home-nav-actions">
-            {isAuthenticated ? (
-              <Link to="/profile" className="home-nav-profile" aria-label="Your profile">
-                {user && user.profilePhoto ? (
-                  <img src={user.profilePhoto} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-brand-orchid shadow" />
-                ) : (
-                  <span>{user && user.name ? user.name.charAt(0).toUpperCase() : 'U'}</span>
-                )}
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="home-nav-login">Log in</Link>
-                <Link to="/register" className="home-nav-join">Join SkillBridge</Link>
-              </>
-            )}
+            <NotificationBell />
+            <div className="home-nav-account-actions">
+              {isAuthenticated ? (
+                <Link to="/profile" className="home-nav-profile" aria-label="Your profile">
+                  {user && user.profilePhoto ? (
+                    <img src={user.profilePhoto} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-brand-orchid shadow" />
+                  ) : (
+                    <span>{user && user.name ? user.name.charAt(0).toUpperCase() : 'U'}</span>
+                  )}
+                </Link>
+              ) : (
+                <>
+                  <Link to="/login" className="home-nav-login">Log in</Link>
+                  <Link to="/register" className="home-nav-join">Join SkillBridge</Link>
+                </>
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -92,15 +96,18 @@ const Navbar = () => {
           </div>
           <div className="flex items-center">
             {isAuthenticated ? (
-              <Link to="/profile" className="ml-4">
-                {user && user.profilePhoto ? (
-                  <img src={user.profilePhoto} alt="Profile" className="w-10 h-10 rounded-full object-cover border-2 border-brand-orchid shadow" />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-brand-orchid flex items-center justify-center text-white font-bold text-xl">
-                    {user && user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                  </div>
-                )}
-              </Link>
+              <>
+                <NotificationBell />
+                <Link to="/profile" className="ml-4">
+                  {user && user.profilePhoto ? (
+                    <img src={user.profilePhoto} alt="Profile" className="w-10 h-10 rounded-full object-cover border-2 border-brand-orchid shadow" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-brand-orchid flex items-center justify-center text-white font-bold text-xl">
+                      {user && user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                    </div>
+                  )}
+                </Link>
+              </>
             ) : (
               <Link to="/login" className="ml-4 px-5 py-2 rounded-lg border border-brand-plum text-brand-plum hover:bg-brand-plum hover:text-white font-semibold transition-colors">Login</Link>
             )}

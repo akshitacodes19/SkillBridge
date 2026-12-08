@@ -93,6 +93,12 @@
   gap: 19px;
 }
 
+.home-nav-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+}
+
 .home-nav-login {
   color: #5f5269;
   font-size: 0.84rem;
@@ -1106,8 +1112,13 @@
   }
 
   .home-nav-links,
-  .home-nav-actions {
+  .home-nav-account-actions {
     display: none;
+  }
+
+  .home-nav-actions {
+    display: flex;
+    margin-left: auto;
   }
 
   .home-nav-toggle {
