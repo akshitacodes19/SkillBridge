@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "seed:demo": "node scripts/seed-demo-data.js",
+    "seed:demo:dry-run": "node scripts/seed-demo-data.js --dry-run"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

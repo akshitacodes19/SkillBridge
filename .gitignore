@@ -1,3 +1,4 @@
 node_modules
 .env
+.local/skillbridge-demo-credentials.txt
 

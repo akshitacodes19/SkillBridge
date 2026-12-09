@@ -280,6 +280,19 @@ Admin dashboard route: `/admin`
 
 Administrative operations are protected using authentication and admin authorization middleware.
 
+## Demo Data Seed
+
+The server can validate or seed a clearly marked 30-account demo dataset. The offline validation does not connect to MongoDB:
+
+```powershell
+cd server
+npm run seed:demo:dry-run
+```
+
+To seed, configure an explicit `MONGODB_URI` in `server/.env` or the environment, then run `npm run seed:demo`. The script displays the target database name and existing user count and requires typing the exact database-specific confirmation phrase before writing. It does not use a default database, delete records, or overwrite unmarked records. Demo passwords are generated at runtime and stored only in the ignored `.local/skillbridge-demo-credentials.txt` report. Keep that report local and do not share or commit it. The seed can be rerun using the same report; it refuses to reset passwords if the report is missing.
+
+The seed includes two validly linked moderation flags for the existing admin flagged-reviews endpoint. The current review CSV export does not include moderation-flag columns; no export or dashboard functionality is changed by the seed.
+
 ## 🔄 Main SkillBridge Workflow
 
 Register / Login
